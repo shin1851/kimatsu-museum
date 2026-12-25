@@ -19,7 +19,7 @@ No framework and no bundler. The museum uses three.js 0.180.0 (MIT, `museum/thre
 | `museum/fx.js` | The renderer: materials, baked light, sun shadows, floor reflections, mirrors, light shafts, glow, painting surface, brass plates |
 | `museum/rooms.js` | The 11 rooms: walls, ceilings, furniture, lamps, and where each work hangs (`r.hang`, `r.ceil`) |
 | `museum/kit.js`, `geo.js`, `mat.js` | Building parts, geometry helpers, procedural materials |
-| `museum/works.js` | Aspect ratio, real height in cm and kind of each work. Sizes on the wall follow the real ones loosely, to stay readable |
+| `museum/works.js` | Aspect ratio, real height in cm and kind of each work. Sizes on the wall follow the real ones loosely, to stay readable. `SEEN` rewords the question where the picture on the wall is not the work itself (Patel's view of Versailles) |
 | `museum/plan.json` | Positions of rooms, doors, furniture and works, in visiting order. Generated |
 | `museum/r1…r11.webp`, `light.json` | Baked light: day, night and light direction stacked in one image per room. Generated |
 | `museum/p/` | Pictures of the rooms for the entrance and the floor plan |
