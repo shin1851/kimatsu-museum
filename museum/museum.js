@@ -2,6 +2,7 @@
    「入館する」を押したときだけ読みこむ。問題と記録は、ページ側の window.MUSEUM から受け取る */
 import {View,T} from "./fx.js";
 import {WK,SEEN} from "./works.js";
+import {finder,painters} from "./find.js";
 const G=self.MUSEUM,{W,LEC,esc}=G,{PI,min,max,abs,hypot,sin,cos,tan,atan,atan2,exp,sqrt}=Math;
 const EYE=1.6,clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,near=a=>{a%=PI*2;return a>PI?a-PI*2:a<-PI?a+PI*2:a},ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
@@ -11,18 +12,19 @@ const st=Object.assign({d:{},last:"",room:0,quiz:1,ord:"l",mood:"d",q:"a",lv:0},
 const hito=l=>{const n=(G.NT||[]).find(n=>n.id==="l"+l);return n?(n.s.match(/^> ひとことで：(.*)$/m)||["",""])[1].replace(/\*\*/g,""):""};
 
 /* ===== 画面の部品 ===== */
-const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6z"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6z"/></svg>',LENS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.4"/><path d="m15.4 15.4 5.4 5.4"/></svg>';
 const U=document.createElement("div");U.id="mu";U.setAttribute("role","dialog");U.setAttribute("aria-modal","true");U.setAttribute("aria-label","美術館");U.hidden=true;
 U.innerHTML=`<canvas id="muc" tabindex="0" aria-label="展示室。矢印キーで歩き、ドラッグで見回せます。床を押すとそこへ歩き、作品を押すと近づきます"></canvas>
 <div class="mu-doors"><button data-m="door" data-v="1" hidden></button><button data-m="door" data-v="-1" hidden></button></div>
-<div class="mu-top"><button data-m="exit">出る</button><button class="mu-name" id="mur" data-m="map" aria-haspopup="true"></button><button class="mu-ic" data-m="mood" id="mum"></button><button data-m="map">案内図</button></div>
+<div class="mu-top"><button data-m="exit">出る</button><button class="mu-name" id="mur" data-m="map" aria-haspopup="true"></button><button class="mu-ic mu-fb" data-m="find" aria-label="作品をさがす" title="作品をさがす（/ キー）">${LENS}<span>作品をさがす</span></button><button class="mu-ic" data-m="mood" id="mum"></button><button data-m="map">案内図</button></div>
 <div class="mu-card" id="mut" hidden></div>
 <p class="mu-tip" id="mup" hidden></p>
 <div class="mu-nav"><button data-m="prev">前の作品</button><button data-m="next" class="p">次の作品</button></div>
 <section class="mu-sheet" id="mus" tabindex="-1" aria-live="polite" hidden></section>
+<section class="mu-sheet mu-find" id="muf" role="search" aria-label="作品をさがす" hidden><div class="mu-fh"><div class="mu-fi">${LENS}<input id="muq" type="search" placeholder="作品名か画家の名前" aria-label="作品名か画家の名前" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="mu-fx" data-m="wipe" aria-label="入力を消す" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><button data-m="fshut">閉じる</button></div><p class="m" id="mufn" role="status"></p><div class="mu-fl" id="mufl"></div></section>
 <div class="mu-load" id="mul" hidden><img alt=""><div><p></p><i><b></b></i><button data-m="retry" hidden>もう一度読みこむ</button></div></div>`;
 document.body.append(U);
-const $=s=>U.querySelector(s),C=$("#muc"),SH=$("#mus");
+const $=s=>U.querySelector(s),C=$("#muc"),SH=$("#mus"),FI=$("#muf"),FQ=$("#muq"),FL=$("#mufl");
 
 /* ===== 見取り図 ===== */
 let RM=[],items=[];const byTi=new Map,byK=new Map;
@@ -46,7 +48,7 @@ const boot=()=>{if(V)return;if(!document.createElement("canvas").getContext("web
   V=new View(C,{base:"museum/",high:!ph,flat:k=>WK[k]&&WK[k][2]>0,plate,off:n=>[RM[n].x,0,RM[n].z]});V.R.debug.checkShaderErrors=!!G.debug;tune(st.q==="l"?3:st.q==="h"?0:max(0,(st.lv||0)-1));setMood(st.mood==="n"?0:1)};
 let lv=0;const tune=n=>{lv=clamp(n,0,LV.length-1);const L=LV[lv];V.scale=L.s;V.shafts=L.sh!==0;V.reflect=L.rf!==0;size()};
 const dprOf=()=>{const d=devicePixelRatio||1;return min(d,small()?2:1.75,sqrt((small()?1.6e6:3.3e6)/(VW*VH)))};
-const size=()=>{if(U.hidden||!V)return;VW=U.clientWidth||1;VH=U.clientHeight||1;V.size(VW,VH,dprOf());dirty=1;if(foc&&!tw){const v=view(foc);Object.assign(me,{x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:v.pitch,fov:v.fov});me.ox=pan.x;me.oy=pan.y}else if(!foc)me.fov=wide()};
+const size=()=>{if(U.hidden||!V)return;VW=U.clientWidth||1;VH=U.clientHeight||1;if(finding)seat();V.size(VW,VH,dprOf());dirty=1;if(foc&&!tw){const v=view(foc);Object.assign(me,{x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:v.pitch,fov:v.fov});me.ox=pan.x;me.oy=pan.y}else if(!foc)me.fov=wide()};
 const wide=()=>{const a=VW/VH;return a>=1?60*PI/180:min(78*PI/180,2*atan(tan(.40)/a))};
 
 /* ===== 部屋を読みこむ。近くの部屋だけ手もとに置く ===== */
@@ -104,12 +106,14 @@ const view=it=>{const a=area(),R=it.R,B=it.w+2*it.fw+.1,H=it.h+2*it.fw+.14,base=
   return{x:it.x+it.n[0]*d,z:it.z+it.n[2]*d,y,yaw:it.yaw,pitch:atan((cy-y)/d),fov:clamp(2*atan(t*nd/d),.2,1.5)}};
 const fade=v=>calm.matches?(fz=fzT=v,dirty=1,Promise.resolve()):new Promise(r=>{fzR&&fzR();fzT=v;fzR=r});
 let job=0; // 続けて押されたとき、前の移動を打ち切る番号
-const goTo=async(it,{open=true}={})=>{const j=++job;tip(0);noCard();if(foc&&foc!==it)still();foc=it;st.last=it.work.ti;save();if(open)sheet(it);
+const goTo=async(it,{open=true,fly=false}={})=>{const j=++job;tip(0);noCard();if(foc&&foc!==it)still();foc=it;st.last=it.work.ti;save();if(open)fly?(info(it),show()):sheet(it);
   const v=view(it),q={x:v.x,z:v.z},p={x:me.x,z:me.z},same=it.l===cur,nb=abs(it.l-cur)===1&&V.rooms.some(r=>r.n===it.l&&r.ok),w=same||nb?way(p,q):null;
-  if(w&&len(p,w)<(same?15:12)){queue();const ok=await walk(w,view(it));if(ok&&j===job)settled(it);return}
+  if(w&&len(p,w)<(fly?6:same?15:12)){queue();const ok=await walk(w,view(it));if(ok&&j===job)settled(it);return}
   await jump(it.l,j,()=>{const s=view(it),b=it.sd==="C"?0:1.3;Object.assign(me,{x:s.x+it.n[0]*b,z:s.z+it.n[2]*b,y:mix(EYE,s.y,.5),yaw:s.yaw+(it.sd==="C"?0:.16),pitch:it.sd==="C"?.9:0,fov:wide(),zoom:1});if(!free(me.x,me.z)){me.x=s.x;me.z=s.z}me.ox=pan.x;me.oy=pan.y},!same);
   if(j!==job)return;const s=view(it);const ok=await walk([{x:s.x,z:s.z}],{...s,T:same?1.5:1.9});if(ok&&j===job)settled(it)};
-const settled=it=>{pan.x=area().x;pan.y=area().y;look0=performance.now();if(!SH.hidden&&document.activeElement===C)SH.focus({preventScroll:true})};
+/* 作品の前に着いてから紙の高さが変わったら、額が隠れない所へ静かに合わせ直す。向きを変えて見回しているときは、向きはそのまま */
+const refit=()=>{if(!foc||!look0||tw||SH.hidden)return;const v=view(foc);if(hypot(v.x-me.x,v.z-me.z)+abs(v.y-me.y)+abs(v.fov-me.fov)<.003)return;fit={v,on:abs(near(me.yaw-v.yaw))+abs(me.pitch-v.pitch)<.08?["x","y","z","fov","pitch"]:["x","y","z","fov"]};dirty=1};
+const settled=it=>{pan.x=area().x;pan.y=area().y;look0=performance.now();refit();if(!SH.hidden&&document.activeElement===C)SH.focus({preventScroll:true})};
 /* はなれた部屋へ：暗くして移り、明るくする */
 const jump=async(l,j,put,card)=>{await fade(1);if(j!==job)return;const slow=setTimeout(()=>loading(l,"部屋を準備しています"),350);try{await need(l)}catch(e){clearTimeout(slow);fail(l,e);throw e}clearTimeout(slow);if(j!==job){loading(0);return}if(tw)tw.stop();for(const r of V.rooms){if(r.ok)for(const t of[1,-1])r.open(t,0);r.g.visible=r.n===l}put();arrive(l);if(card&&!foc)titleCard(l);loading(0);fade(0)};
 const enterRoom=async(l,j=++job)=>{leave(true);await jump(l,j,()=>{const R=RM[l],D=R.dr[-1];Object.assign(me,{x:D.x,z:R.z-.75,y:EYE,yaw:0,pitch:.02,fov:wide(),zoom:1,ox:0,oy:0});pan.x=pan.y=0},true);if(j!==job)return;walk([{x:RM[l].dr[-1].x,z:RM[l].z-2.1}],{yaw:0,pitch:.05,T:2.8})};
@@ -125,7 +129,7 @@ const stepTo=d=>{const n=nextOf(d);if(n)goTo(n).catch(()=>{})};
 
 /* ===== 1コマ ===== */
 let run=0,last=0,odd=0,look0=0,fit=null;const keys=new Set;
-const tick=now=>{if(!run)return;requestAnimationFrame(tick);if(document.hidden||!rv)return;const raw=now-last;
+const tick=now=>{if(!run)return;requestAnimationFrame(tick);if(document.hidden||!rv||finding&&cover())return;const raw=now-last;
   let f=(keys.has("ArrowUp")||keys.has("w")?1:0)-(keys.has("ArrowDown")||keys.has("s")?1:0),s=(keys.has("d")?1:0)-(keys.has("a")?1:0),t=(keys.has("ArrowLeft")?1:0)-(keys.has("ArrowRight")?1:0);
   const busy=tw||f||s||t||fz!==fzT||abs(vel.x)+abs(vel.z)>.01||abs(vel.yaw)+abs(vel.pitch)>.002||drag||moodT;if(!busy&&!dirty&&(odd^=1))return; // 止まっているときは1秒30コマ
   const dt=min(.05,raw/1000);last=now;if(!calm.matches)clock+=dt;
@@ -191,10 +195,24 @@ const chart=l=>{const R=RM[l],k=100,w=R.L*k,h=R.W*k,p=(x,z)=>[(-(z-R.z))*k,(x-R.
   return `<svg class="mu-plan" viewBox="-40 -40 ${w+80} ${h+80}" role="img" aria-label="${esc(LEC[l])}の部屋の見取り図"><rect class="fl" width="${w}" height="${h}" rx="${R.rad*k}"/>${o.join("")}</svg>`};
 const map=()=>{qz=null;const R=RM[cur],d=R.its.filter(i=>st.d[i.work.ti]).length;if(foc){still();foc=null}
   SH.innerHTML=head("案内図")+`<h2>第${cur}回　${esc(LEC[cur])}</h2><p class="m">${esc(MADE[cur])}</p>${chart(cur)}<p class="mu-lg"><span class="a">まだの作品</span><span class="b">題名が開いた作品 ${d} / ${R.its.length}</span></p>${hito(cur)?`<p>${esc(hito(cur))}</p>`:""}
-  <div class="mu-row"><button data-m="room" data-l="${cur}">この回の問題を解く</button><button data-m="note" data-l="${cur}">この回のノートを読む</button></div>
+  <div class="mu-row"><button data-m="find">作品をさがす</button><button data-m="room" data-l="${cur}">この回の問題を解く</button><button data-m="note" data-l="${cur}">この回のノートを読む</button></div>
   <h3>ほかの展示室へ</h3><ol class="mu-map">${RM.slice(1).map(r=>{const n=r.its.filter(i=>st.d[i.work.ti]).length;return `<li><button data-m="to" data-n="${r.n}"${r.n===cur?' aria-current="true"':""}><img src="museum/p/${r.n}.webp" alt="" loading="lazy" width="320" height="200"><span><small>第${r.n}回</small><b>${esc(LEC[r.n])}</b><small>★ ${n} / ${r.its.length}</small></span></button></li>`}).join("")}</ol>
   <h3>まわり方</h3>${pick("quiz","作品を押したとき",[["1","問題を出す"],["0","説明を見る"]],String(st.quiz))}${pick("ord","次の作品の順番",[["l","展示の順"],["f","頻出度順"]],st.ord)}${pick("q","画質",[["a","自動"],["h","きれい"],["l","軽い"]],st.q)}
   <div class="mu-row"><button data-m="room" data-l="12">講義横断の問題を解く</button></div>`;show();pan.x=area().x;pan.y=area().y};
+/* 作品をさがす。スマホでは画面いっぱい（文字を打つ板の上まで）、広い画面では右の紙 */
+let finding=0,found={list:[]},seek=null;const vv=self.visualViewport,cover=()=>VW<900||VH<=480;
+const seat=()=>{const f=cover()&&vv&&vv.scale<1.02;FI.classList.toggle("full",cover());FI.style.height=f?vv.height+"px":"";FI.style.top=f?vv.offsetTop+"px":""};
+const many=t=>`<h3>${t}</h3><div class="mu-who">${painters(items).map(([a,n])=>`<button data-m="who" data-v="${esc(a)}">${esc(a)}<small>${n}点</small></button>`).join("")}</div>`;
+const lookup=()=>{const q=FQ.value.trim(),n=$("#mufn");seek=seek||finder(items,LEC);found=seek(q);const l=found.list;$("[data-m=wipe]").hidden=!FQ.value;FL.scrollTop=0;
+  n.textContent=!q?"":!l.length?`「${q}」に合う作品は、この美術館にありません`:found.near?`ぴったり合う作品がないので、近い名前の${l.length}点を出しています`:found.part?`言葉の一部に合う作品　${l.length}点`:`${l.length}点見つかりました`;
+  FL.innerHTML=!l.length?(q?'<p>題名の一部や、画家の名前だけでもさがせます。</p>':"")+many("作品の多い作家"):`<ol class="mu-res">${l.map(({it,why})=>`<li><button data-m="fly" data-n="${it.i}"><img src="img/${it.k}.jpg" alt="" loading="lazy" decoding="async" width="60" height="60"><span><b>${esc(it.work.ti)}${st.d[it.work.ti]?'<i class="g" role="img" aria-label="正解ずみ">★</i>':""}</b><small>${esc(it.work.ar||"作者不詳")}</small><small>第${it.l}回　${esc(LEC[it.l])}${it.l===cur?"（この部屋）":""}</small>${why?`<small>${esc(why)}</small>`:""}</span></button></li>`).join("")}</ol>`};
+const find=()=>{finding=1;noCard();tip(0);keys.clear();FI.hidden=false;U.classList.add("find");seat();lookup();FQ.focus({preventScroll:true});FQ.select()};
+const unfind=back=>{if(!finding)return;finding=0;FI.hidden=true;U.classList.remove("find");FQ.blur();last=performance.now();dirty=1;if(back)$("[data-m=find]").focus({preventScroll:true})};
+FQ.addEventListener("input",lookup);FL.addEventListener("touchmove",()=>FQ.blur(),{passive:true}); // 指で送るときは、文字の板をしまって広く見せる
+if(vv)for(const n of["resize","scroll"])vv.addEventListener(n,()=>{if(finding)seat()});
+FI.addEventListener("keydown",e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;const l=[...FL.querySelectorAll("button")],i=l.indexOf(document.activeElement); // 変換を決める Enter では飛ばない
+  if(e.key==="ArrowDown"||i>=0&&e.key==="ArrowUp"){e.preventDefault();const j=i+(e.key==="ArrowDown"?1:-1);(j<0?FQ:l[min(j,l.length-1)]||FQ).focus()}
+  else if(e.key==="Enter"&&e.target===FQ){e.preventDefault();if(found.list.length&&l[0])found.list.length===1&&!found.near||found.exact?l[0].click():l[0].focus()}});
 const pick=(m,t,a,v)=>`<fieldset><legend>${t}</legend>${a.map(([k,n])=>`<button data-m="${m}" data-v="${k}" aria-pressed="${k===v}">${n}</button>`).join("")}</fieldset>`;
 const press=b=>{for(const x of b.parentNode.querySelectorAll("button"))x.setAttribute("aria-pressed",x===b)};
 
@@ -202,8 +220,9 @@ const press=b=>{for(const x of b.parentNode.querySelectorAll("button"))x.setAttr
 const shut=()=>{leave();C.focus({preventScroll:true})};
 const ACT={exit:()=>close(),map:()=>{if(!SH.hidden&&SH.querySelector(".mu-map"))shut();else{noCard();tip(0);map()}},prev:()=>stepTo(-1),next:()=>stepTo(1),shut,mood:flip,door:b=>goDoor(+b.dataset.v),try:()=>{start(foc,quiz(foc));SH.scrollTop=0},tell:()=>{info(foc);SH.scrollTop=0},ans:b=>answer(+b.dataset.n),more,
   room:b=>{const l=+b.dataset.l;if(foc){still();foc=null}start(null,G.room(l),l);show()},note:b=>{close();G.note(+b.dataset.l)},to:b=>{enterRoom(+b.dataset.n).catch(()=>{});C.focus({preventScroll:true})},retry:()=>{loading(0);open(want)},
+  find:()=>finding?unfind(1):find(),fshut:()=>unfind(1),wipe:()=>{FQ.value="";lookup();FQ.focus({preventScroll:true})},who:b=>{FQ.value=b.dataset.v;lookup();const f=FL.querySelector("button");if(f)f.focus({preventScroll:true})},fly:b=>{unfind();C.focus({preventScroll:true});goTo(items[+b.dataset.n],{fly:true}).catch(()=>{})},
   quiz:b=>{st.quiz=+b.dataset.v;save();press(b);labels()},ord:b=>{st.ord=b.dataset.v;save();press(b);around()},q:b=>{st.q=b.dataset.v;save();press(b);pc.lock=pc.was=pc.n=pc.s=0;tune(st.q==="l"?3:0)}};
-U.addEventListener("click",e=>{const g=e.target.closest("[data-w]");if(g){goTo(items[+g.dataset.w]).catch(()=>{});return}const b=e.target.closest("button[data-m]");if(!b)return;e.stopPropagation();ACT[b.dataset.m](b)});
+U.addEventListener("click",e=>{const g=e.target.closest("[data-w]");if(g){goTo(items[+g.dataset.w]).catch(()=>{});return}const b=e.target.closest("button[data-m]");if(!b)return;e.stopPropagation();if(finding&&b.dataset.m!=="find"&&!FI.contains(b))unfind();ACT[b.dataset.m](b)});
 
 /* ===== 指・マウス・キー ===== */
 const pt=new Map;let drag=false,moved=0,pinch=0,wheel=0,pv=[0,0,0];
@@ -221,15 +240,16 @@ C.addEventListener("pointermove",e=>{const p=pt.get(e.pointerId);if(!p){if(e.poi
   if(pt.size===2){const [a,b]=[...pt.values()],d=hypot(a.x-b.x,a.y-b.y);if(pinch)me.zoom=clamp(me.zoom*d/pinch,1,5);pinch=d;moved=99;dirty=1;return}
   if(moved<8)return;if(tw){if(moved<26)return;++job;tw.stop();if(foc&&!SH.hidden){}}drag=true;const k=2*tan(me.fov/2)/me.zoom/VH*(foc?1:1.25),a=dx*k,b=dy*k;me.yaw+=a;me.pitch=clamp(me.pitch+b,-1.2,PI/2);const h=max(8,e.timeStamp-pv[0])/1000;pv=[e.timeStamp,mix(pv[1],a/h,.4),mix(pv[2],b/h,.4)];dirty=1});
 for(const n of["pointerup","pointercancel"])C.addEventListener(n,e=>{const had=pt.delete(e.pointerId);if(pt.size<2)pinch=0;if(pt.size)return;const was=drag;drag=false;if(was&&!calm.matches&&e.timeStamp-pv[0]<60&&!foc){vel.yaw=clamp(pv[1],-4,4);vel.pitch=clamp(pv[2],-2,2)}
-  if(!had||n==="pointercancel"||moved>=8||fzT||!rv)return;C.focus({preventScroll:true});const h=hit(e.clientX,e.clientY);if(!h)return;if(h.it){if(h.it===foc&&!tw){if(SH.hidden){sheet(foc);goTo(foc,{open:false}).catch(()=>{})}return}goTo(h.it).catch(()=>{})}else if(h.door)goDoor(h.door).catch(()=>{});else if(foc||!SH.hidden)shut();else stroll(h)});
+  if(!had||n==="pointercancel"||moved>=8||fzT||!rv)return;unfind();C.focus({preventScroll:true});const h=hit(e.clientX,e.clientY);if(!h)return;if(h.it){if(h.it===foc&&!tw){if(SH.hidden){sheet(foc);goTo(foc,{open:false}).catch(()=>{})}return}goTo(h.it).catch(()=>{})}else if(h.door)goDoor(h.door).catch(()=>{});else if(foc||!SH.hidden)shut();else stroll(h)});
 C.addEventListener("wheel",e=>{e.preventDefault();if(foc){me.zoom=clamp(me.zoom*exp(-e.deltaY*.0016),1,5);dirty=1}else if(!tw){wheel=clamp(wheel-e.deltaY*.004,-1.4,1.4)}},{passive:false});
 addEventListener("keydown",e=>{const pp=document.querySelector("#pop");if(U.hidden||pp&&pp.open||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.length===1?e.key.toLowerCase():e.key;
-  if(k==="Escape"){e.preventDefault();e.stopPropagation();SH.hidden&&!foc?close():shut();return}
-  if(k==="Tab"){const f=[...U.querySelectorAll("button:not([disabled]),summary,canvas")].filter(x=>x.offsetParent),a=f[0],z=f[f.length-1],n=document.activeElement;if(e.shiftKey&&(n===a||!U.contains(n))){e.preventDefault();z.focus()}else if(!e.shiftKey&&(n===z||!U.contains(n))){e.preventDefault();a.focus()}return}
+  if(k==="Escape"){if(e.isComposing)return;e.preventDefault();e.stopPropagation();finding?unfind(1):SH.hidden&&!foc?close():shut();return}
+  if(k==="Tab"){const f=[...(finding?FI:U).querySelectorAll("button:not([disabled]),input,summary,canvas")].filter(x=>x.offsetParent),a=f[0],z=f[f.length-1],n=document.activeElement;if(e.shiftKey&&(n===a||!f.includes(n))){e.preventDefault();z.focus()}else if(!e.shiftKey&&(n===z||!f.includes(n))){e.preventDefault();a.focus()}return}
+  if(finding)return;if(k==="/"&&run){e.preventDefault();e.stopPropagation();find();return}
   if(k==="Shift"){keys.add(k);return}if(qz&&qz.a===null&&/^[1-4]$/.test(k)){e.stopPropagation();answer(+k-1);return}
   if(/^(Arrow(Up|Down|Left|Right)|[wasd])$/.test(k)&&!(SH.contains(document.activeElement)&&/^Arrow(Up|Down)$/.test(k)&&SH.scrollHeight>SH.clientHeight+4)){e.preventDefault();e.stopPropagation();if(!keys.size)noCard();keys.add(k);tip(0)}},true);
 addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));addEventListener("blur",()=>keys.clear());
-new ResizeObserver(()=>size()).observe(U);new ResizeObserver(()=>{if(foc&&!tw&&!SH.hidden){const v=view(foc);fit={v,on:abs(near(me.yaw-v.yaw))+abs(me.pitch-v.pitch)<.08?["x","y","z","fov","pitch"]:["x","y","z","fov"]};dirty=1}}).observe(SH); // 紙の高さが変わったら、額が隠れない所へ合わせ直す
+new ResizeObserver(()=>size()).observe(U);new ResizeObserver(refit).observe(SH);
 document.addEventListener("visibilitychange",()=>{last=performance.now();dirty=1});
 
 /* ===== 入館と退館 ===== */
@@ -245,6 +265,6 @@ export const open=async(l,ti)=>{want=l=clamp(l||1,1,11);if(lost){location.reload
     if(U.hidden)return;for(const p of fades)p.u.uG.value.w=1;run=1;last=performance.now();dirty=1;requestAnimationFrame(tick);await wait(60);const o=$("#mul");U.classList.remove("ld");o.classList.add("out");setTimeout(()=>{o.hidden=true;o.classList.remove("out")},calm.matches?0:900);
     const it=ti&&byTi.get(ti);if(it)goTo(it).catch(()=>{});else{titleCard(l);tip(1);const j=++job;walk([{x:D.x,z:R.z-2.1}],{yaw:0,pitch:.05,T:3.4}).then(()=>{if(j===job)dirty=1})}}
   catch(e){fail(l,e)}};
-export function close(pop){if(!shown)return;shown=0;run=0;++job;if(tw)tw.stop();keys.clear();still();foc=null;qz=null;SH.hidden=true;U.classList.remove("open");U.hidden=true;loading(0);noCard();clearTimeout(quiet);document.documentElement.classList.remove("mu-on");for(const r of V?V.rooms.slice():[])if(r.ok&&r.n!==cur)V.drop(r.n);if(!pop&&history.state&&history.state.mu)try{history.back()}catch{}G.back()}
-addEventListener("popstate",()=>{if(shown)close(true)});
-export const _t={pace,pc,tune,me,st,goTo,enterRoom,goDoor,stepTo,view,way,hit,flip,get RM(){return RM},get items(){return items},get V(){return V},get cam(){return cam},W:()=>W,get foc(){return foc},get qz(){return qz},get tw(){return tw},get cur(){return cur},get lv(){return lv},pan,get mv(){return mv}}; // 動作確認用
+export function close(pop){if(!shown)return;shown=0;run=0;++job;if(tw)tw.stop();keys.clear();unfind();still();foc=null;qz=null;SH.hidden=true;U.classList.remove("open");U.hidden=true;loading(0);noCard();clearTimeout(quiet);document.documentElement.classList.remove("mu-on");for(const r of V?V.rooms.slice():[])if(r.ok&&r.n!==cur)V.drop(r.n);if(!pop&&history.state&&history.state.mu)try{history.back()}catch{}G.back()}
+addEventListener("popstate",()=>{if(!shown)return;if(finding){unfind(1);try{history.pushState({mu:1},"")}catch{}return}close(true)}); // 検索の途中の「戻る」は、検索だけを閉じる
+export const _t={find,unfind,lookup,get finding(){return finding},get found(){return found},pace,pc,tune,me,st,goTo,enterRoom,goDoor,stepTo,view,way,hit,flip,get RM(){return RM},get items(){return items},get V(){return V},get cam(){return cam},W:()=>W,get foc(){return foc},get qz(){return qz},get tw(){return tw},get cur(){return cur},get lv(){return lv},pan,get mv(){return mv}}; // 動作確認用

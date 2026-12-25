@@ -119,6 +119,38 @@ html.mu-on body{overflow:hidden}
 .mu-load b{display:block;height:100%;width:0;background:#ffe08a;transition:width .25s}
 #mu.ld .mu-top{z-index:6}#mu.ld .mu-top>:not([data-m=exit]){visibility:hidden}
 .mu-load.out{opacity:0;transition:opacity .85s ease;pointer-events:none}
+.mu-fb span{display:none}
+@media(min-width:1200px){#mu .mu-fb{width:auto;padding:0 16px 0 12px;display:flex;gap:8px}.mu-fb span{display:inline}}
+#mu.find .mu-nav{display:none}
+.mu-sheet.mu-find{z-index:5;top:0;bottom:auto;height:100%;max-height:none;border-radius:0;padding:0;overflow:hidden;display:flex;flex-direction:column;animation:mufind .2s ease-out}
+@keyframes mufind{from{opacity:0}}
+.mu-sheet.mu-find.full{left:0;right:0;width:auto;box-shadow:none}
+.mu-fh{flex:none;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.mu-fi{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+.mu-find svg{width:22px;height:22px;fill:none;stroke:#565d70;stroke-width:1.9;stroke-linecap:round;pointer-events:none}
+.mu-fi>svg{position:absolute;left:12px}
+#muq{flex:1;min-width:0;width:100%;min-height:48px;padding:0 44px 0 42px;font:inherit;font-size:17px;color:#1a1d2a;background:#fff;border:1.5px solid #8b91a6;border-radius:12px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;outline:none}
+#muq::placeholder{color:#6a7084;opacity:1}
+#muq:focus{border-color:#1d3b91;box-shadow:0 0 0 3px rgb(29 59 145/.24)}
+#muq::-webkit-search-cancel-button{display:none}
+#mu .mu-sheet .mu-fx{position:absolute;right:2px;width:44px;padding:0;display:grid;place-items:center;border:0;background:none}
+.mu-find .m{flex:none;margin:0;padding:0 max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.mu-find .m:empty{display:none}
+.mu-fl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px max(12px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.mu-fl>h3,.mu-fl>p{margin-inline:4px}
+.mu-res{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
+#mu .mu-res button{display:flex;gap:12px;align-items:center;width:100%;height:100%;padding:7px 12px 7px 7px;text-align:left;font-weight:400;line-height:1.45}
+.mu-res img{flex:none;width:60px;height:60px;object-fit:cover;border-radius:7px;background:#e6e1d3}
+.mu-res span{display:grid;min-width:0}
+.mu-res b{font-size:16px;text-wrap:pretty}
+.mu-res .g{font-style:normal;color:#b87400;margin-left:.35em}
+.mu-res small{font-size:13px;color:#565d70}
+.mu-who{display:flex;flex-wrap:wrap;gap:8px}
+#mu .mu-who button{display:flex;gap:7px;align-items:baseline;padding:9px 13px;font-weight:400;line-height:1.5}
+.mu-who small{font-size:13px;color:#565d70}
 @media(max-width:640px){#mu .mu-top button{padding:0 13px}#mu .mu-ic{width:44px}.mu-top{gap:6px}.mu-sheet h2{font-size:21px}.mu-sheet h3{font-size:18px}}
 @media(max-height:480px) and (min-width:640px){.mu-sheet{left:auto;top:0;bottom:0;width:min(46%,400px);max-height:none;border-radius:0}#mu.open .mu-top{right:min(46%,400px)}.mu-card{bottom:150px}.mu-card h2{font-size:38px}.mu-tip{bottom:76px}}
 @media(prefers-reduced-motion:reduce){.mu-sheet,.mu-card.go{animation:none}.mu-load.out{transition:none}}
+/* せまい画面：検索のボタンが入るよう、部屋の名を2段にする */
+@media(max-width:480px){#mu .mu-top .mu-name{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:0 10px;line-height:1.3}.mu-top .mu-name small{font-size:12px}.mu-top .mu-name b{max-width:100%;font-size:14px}}
+@media(max-width:380px){#mu .mu-top button{padding:0 10px}.mu-top{gap:5px;padding-left:9px;padding-right:9px}#mu .mu-top .mu-name{padding:0 8px}}

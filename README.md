@@ -16,6 +16,7 @@ No framework and no bundler. The museum uses three.js 0.180.0 (MIT, `museum/thre
 | `index.html`, `motion.js`, `study.js`, `masks.js`, `dust.js`, `icon*.png`, `img/`, `画像候補リスト.md` | Copied or generated from the drill by `tools/build.py`. **Do not edit here**: edit the drill, then build again |
 | `museum/ui.css` | Styles of the entrance tab and of everything drawn over the 3D view |
 | `museum/museum.js` | Walking, doors, approaching a work, questions, floor plan, settings, adaptive quality. Loaded only when someone enters |
+| `museum/find.js` | Search by title or artist: readings, other names, original spellings, and the matching itself. `audit()` lists works and artists that still lack an entry |
 | `museum/fx.js` | The renderer: materials, baked light, sun shadows, floor reflections, mirrors, light shafts, glow, painting surface, brass plates |
 | `museum/rooms.js` | The 11 rooms: walls, ceilings, furniture, lamps, and where each work hangs (`r.hang`, `r.ceil`) |
 | `museum/kit.js`, `geo.js`, `mat.js` | Building parts, geometry helpers, procedural materials |
@@ -40,7 +41,7 @@ Then open http://127.0.0.1:8771/. It must be served; `file://` does not work. Th
 python3 tools/build.py ~/kimatsu-drill-reference
 ```
 
-It copies the drill and makes a fixed list of replacements in `index.html` (the museum tab, the entrance view, `window.MUSEUM`). If one of them no longer matches, it stops and says which. A new work must also get a line in `museum/works.js` and a place in `museum/rooms.js`.
+It copies the drill and makes a fixed list of replacements in `index.html` (the museum tab, the entrance view, `window.MUSEUM`). If one of them no longer matches, it stops and says which. A new work must also get a line in `museum/works.js`, a place in `museum/rooms.js`, and (if its title has kanji, or the artist is new) an entry in `museum/find.js`.
 
 ## After changing a room
 
@@ -59,6 +60,7 @@ Colours of glass, light shafts (`r.fog`), exposure (`r.expo`) and anything in `f
 ## Things worth knowing
 
 - Figures in the paintings move with the drill's `motion.js`, when the diamond button is on and the visitor stands in front of the work.
+- Search (the lens button or `/`) treats hiragana and katakana, ヴ and ブ, long vowels and dots as the same. It flies to the work and opens the explanation instead of the questions, because the title is already known.
 - Only the current room and its neighbours stay in memory; `around()` in `museum.js` loads and drops them.
 - Every render pass that reads the one before it costs about half a millisecond in Safari, whatever its size. That is why the glow uses three passes and the shafts one. Think twice before adding more.
 - The rooms are imitations of period styles, not models of real buildings.
