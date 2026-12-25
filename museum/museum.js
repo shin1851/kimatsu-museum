@@ -87,7 +87,7 @@ const smooth=P=>{if(P.length<3)return P;const o=[P[0]];for(let i=1;i<P.length-1;
 const walk=(pts,o={})=>new Promise(done=>{ // o：最後の向き・高さ・画角。省いたものは今のまま
   const P=smooth([{x:me.x,z:me.z},...pts]),seg=[];let L=0;for(let i=1;i<P.length;i++){const d=hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);seg.push(d);L+=d}
   const to={yaw:o.yaw,pitch:o.pitch,y:o.y??EYE,fov:o.fov??wide()},end=()=>{const e=P[P.length-1];me.x=e.x;me.z=e.z;me.y=to.y;me.fov=to.fov;if(to.yaw!=null)me.yaw=to.yaw;if(to.pitch!=null)me.pitch=to.pitch;me.zoom=1;tw=null;dirty=1;where();done(true)};
-  if(tw)tw.stop();vel.x=vel.z=vel.yaw=vel.pitch=0;if(calm.matches){end();return}
+  if(tw)tw.stop();vel.x=vel.z=vel.r=vel.yaw=vel.pitch=wheel=0;fit=null;if(calm.matches){end();return}
   tw={t:0,T:o.T||clamp(.75+L*.34,1.05,7.5),P,seg,L,a:{yaw:me.yaw,pitch:me.pitch,y:me.y,fov:me.fov,zoom:me.zoom},to,turn:to.yaw!=null&&L>4.5||o.turn,end,stop:()=>{tw=null;done(false)}}});
 const go=dt=>{const o=tw;o.t=min(1,o.t+dt/o.T);const e=ease(o.t);let s=e*o.L,i=0;while(i<o.seg.length-1&&s>o.seg[i])s-=o.seg[i++];const a=o.P[i],b=o.P[i+1],f=o.seg[i]?min(1,s/o.seg[i]):1;me.x=mix(a.x,b.x,f);me.z=mix(a.z,b.z,f);
   let y=o.to.yaw==null?me.yaw:o.a.yaw+near(o.to.yaw-o.a.yaw)*e,p=o.to.pitch==null?me.pitch:mix(o.a.pitch,o.to.pitch,e);
@@ -96,7 +96,7 @@ const go=dt=>{const o=tw;o.t=min(1,o.t+dt/o.T);const e=ease(o.t);let s=e*o.L,i=0
 const where=()=>{const n=roomAt(me.z);if(n!==cur&&V.rooms.some(r=>r.n===n&&r.ok))arrive(n,!foc)};
 
 /* 絵の正面。説明の紙に隠れない場所に、額ごと収まるように立つ */
-const area=()=>{const o={w:1,h:1,x:0,y:0},b=SH.hidden?null:SH.getBoundingClientRect(),top=62;if(b&&b.left>VW*.25){o.w=(VW-b.width-26)/VW;o.x=-(b.width+14)/2;o.h=(VH-top-26)/VH;o.y=(top-26)/2}else if(b){const t=max(VH*.34,b.top);o.h=(t-top-8)/VH;o.y=(top+t-8)/2-VH/2}else{o.h=(VH-top-86)/VH;o.y=(top-86)/2}return o};
+const area=()=>{const o={w:1,h:1,x:0,y:0},b=SH.hidden?null:{left:SH.offsetLeft,top:SH.offsetTop,width:SH.offsetWidth},top=62;if(b&&b.left>VW*.25){o.w=(VW-b.width-26)/VW;o.x=-(b.width+14)/2;o.h=(VH-top-26)/VH;o.y=(top-26)/2}else if(b){const t=max(VH*.34,b.top);o.h=(t-top-8)/VH;o.y=(top+t-8)/2-VH/2}else{o.h=(VH-top-86)/VH;o.y=(top-86)/2}return o};
 const view=it=>{const a=area(),R=it.R,B=it.w+2*it.fw+.1,H=it.h+2*it.fw+.14,base=(VW>VH?48:58)*PI/180,t=tan(base/2),nd=max(H/(2*t*a.h),B/(2*t*(VW/VH)*a.w));pan.x=a.x;pan.y=a.y;
   if(it.sd==="C"){const y=clamp(it.y-t*nd/tan(.72),.65,EYE),d=it.y-y;return{x:it.x,z:it.z,y,yaw:abs(near(me.yaw))>2?PI*2*Math.round(me.yaw/PI/2):0,pitch:PI/2-1e-4,fov:clamp(2*atan(t*nd/d),.2,1.75)}} // 天井画：せまい画面では、腰をおろして見上げる
   const mx=it.sd==="E"||it.sd==="S"?9:R.W-1.05-(R.W/2-abs(it.x-R.x)),cy=it.y-.03,y=clamp(EYE+(cy-EYE)*.86,.8,R.H-.7);let d=clamp(nd,.9,mx);
@@ -124,7 +124,7 @@ const nextOf=d=>{const s=seq();if(foc)return s[(s.indexOf(foc)+d+s.length)%s.len
 const stepTo=d=>{const n=nextOf(d);if(n)goTo(n).catch(()=>{})};
 
 /* ===== 1コマ ===== */
-let run=0,last=0,odd=0,look0=0;const keys=new Set;
+let run=0,last=0,odd=0,look0=0,fit=null;const keys=new Set;
 const tick=now=>{if(!run)return;requestAnimationFrame(tick);if(document.hidden||!rv)return;const raw=now-last;
   let f=(keys.has("ArrowUp")||keys.has("w")?1:0)-(keys.has("ArrowDown")||keys.has("s")?1:0),s=(keys.has("d")?1:0)-(keys.has("a")?1:0),t=(keys.has("ArrowLeft")?1:0)-(keys.has("ArrowRight")?1:0);
   const busy=tw||f||s||t||fz!==fzT||abs(vel.x)+abs(vel.z)>.01||abs(vel.yaw)+abs(vel.pitch)>.002||drag||moodT;if(!busy&&!dirty&&(odd^=1))return; // 止まっているときは1秒30コマ
@@ -133,6 +133,7 @@ const tick=now=>{if(!run)return;requestAnimationFrame(tick);if(document.hidden||
   if(tw)go(dt);else{const k=1-exp(-dt*9),v=2.7*(keys.has("Shift")?1.8:1);vel.r+=(t*1.5-vel.r)*k;const gx=(-sin(me.yaw)*(f+wheel)+cos(me.yaw)*s)*v,gz=(-cos(me.yaw)*(f+wheel)-sin(me.yaw)*s)*v;wheel*=exp(-dt*5);if(abs(wheel)<.02)wheel=0;vel.x+=(gx-vel.x)*k;vel.z+=(gz-vel.z)*k;if(abs(vel.r)>.001){me.yaw+=vel.r*dt;dirty=1}
     if(abs(vel.x)+abs(vel.z)>.01&&!foc){const nx=me.x+vel.x*dt,nz=me.z+vel.z*dt,ok=free(me.x,me.z);if(!ok||free(nx,me.z))me.x=nx;if(!ok||free(me.x,nz))me.z=nz;where();dirty=1}
     if(!drag&&abs(vel.yaw)+abs(vel.pitch)>.002){me.yaw+=vel.yaw*dt;me.pitch=clamp(me.pitch+vel.pitch*dt,-1.2,PI/2);const e=exp(-dt*4.2);vel.yaw*=e;vel.pitch*=e;dirty=1}}
+  if(fit){if(!foc||tw)fit=null;else{const k=calm.matches?1:1-exp(-dt*5);let m=0;for(const a of fit.on){if(drag&&a==="pitch")continue;const e=fit.v[a]-me[a];me[a]+=e*k;m=max(m,abs(e)*(1-k))}if(m<.001){for(const a of fit.on)me[a]=fit.v[a];fit=null}dirty=1}}
   for(const [a,b] of[["ox",pan.x],["oy",pan.y]])if(abs(me[a]-b)>.3){me[a]+=(b-me[a])*(calm.matches?1:1-exp(-dt*5));dirty=1}else me[a]=b;
   if(fz!==fzT){const d=dt/(fzT?.26:.5);fz=fzT>fz?min(fzT,fz+d):max(fzT,fz-d);dirty=1;if(fz===fzT&&fzR){const r=fzR;fzR=null;r()}}
   {const h=foc?.28:1;if(abs(V.haze-h)>.004){V.haze+=(h-V.haze)*(calm.matches?1:1-exp(-dt*2.6));dirty=1}}
@@ -227,7 +228,8 @@ addEventListener("keydown",e=>{const pp=document.querySelector("#pop");if(U.hidd
   if(k==="Shift"){keys.add(k);return}if(qz&&qz.a===null&&/^[1-4]$/.test(k)){e.stopPropagation();answer(+k-1);return}
   if(/^(Arrow(Up|Down|Left|Right)|[wasd])$/.test(k)&&!(SH.contains(document.activeElement)&&/^Arrow(Up|Down)$/.test(k)&&SH.scrollHeight>SH.clientHeight+4)){e.preventDefault();e.stopPropagation();if(!keys.size)noCard();keys.add(k);tip(0)}},true);
 addEventListener("keyup",e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));addEventListener("blur",()=>keys.clear());
-new ResizeObserver(()=>size()).observe(U);document.addEventListener("visibilitychange",()=>{last=performance.now();dirty=1});
+new ResizeObserver(()=>size()).observe(U);new ResizeObserver(()=>{if(foc&&!tw&&!SH.hidden){const v=view(foc);fit={v,on:abs(near(me.yaw-v.yaw))+abs(me.pitch-v.pitch)<.08?["x","y","z","fov","pitch"]:["x","y","z","fov"]};dirty=1}}).observe(SH); // 紙の高さが変わったら、額が隠れない所へ合わせ直す
+document.addEventListener("visibilitychange",()=>{last=performance.now();dirty=1});
 
 /* ===== 入館と退館 ===== */
 let want=0,shown=0,lost=0;const tip=on=>{const t=$("#mup");if(on){t.innerHTML=["床を押すとそこへ歩き、","作品を押すと近づきます。",...matchMedia("(pointer:coarse)").matches?["指をすべらせると見回せます。"]:["ドラッグで見回し、","矢印キーでも歩けます。"]].map(x=>`<span>${x}</span>`).join("");t.hidden=false}else t.hidden=true};
