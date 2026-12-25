@@ -36,6 +36,8 @@ const muGo=async(n,b)=>{
 };
 window.MUSEUM={W,LEC,NT,esc,ld,sv,STAR,back:()=>render(),note:l=>nopen("l"+l),
   score:(x,ok)=>{mst.n++;if(ok)mst.c++;sv("bk-mst",mst);keep(x,ok)},
+  ck:{svg:CKS,on:k=>ckh(k),tap:k=>ckg(k),n:()=>kn("mcq")}, // 「わからない」のチェック。四択・一問一答と同じ記録を使う
+  unk:()=>shuf(KL.mcq()).slice(0,8).map(k=>{const x=again(k[0]==="i"?"a"+k.slice(1):k);return x&&mk({...x,key:k})}).filter(Boolean),
   quiz:w=>[{...genW(w),q:"この作品の作者は？",e:`${w.ar}${w.y?"、"+w.y:""}`},{...genK(w),q:"この作品に結びつく語の組は？",e:w.kw.join("、")}].map(mk),
   cards:w=>{const t=w.ti.replace(/（.*/,"");return F.filter(x=>(x.pk||[]).includes(w.wk)||t.length>2&&(x.q.includes(t)||x.a.includes(t))).slice(0,8)},
   room:l=>{const a=shuf(M.filter(x=>x.l===l)),w=shuf(W.filter(x=>x.l===l)).filter(x=>clue(x)).map(genR);return shuf(a.slice(0,l>11?8:5).concat(w.slice(0,l>11?0:Math.max(3,8-a.length)))).slice(0,8).map(mk)}};

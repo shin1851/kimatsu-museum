@@ -100,12 +100,18 @@ html.mu-on body{overflow:hidden}
 .mu-plan .wi{fill:#7fb4e6}.mu-plan .fu{fill:#d8cdb4}.mu-plan .do{fill:#fbf8f1}
 .mu-plan .hi{fill:transparent}
 .mu-plan [data-w]{cursor:pointer}
-.mu-plan .wk{fill:#8b8371}.mu-plan .wk.g{fill:#e0a21b}.mu-plan .ce{fill-opacity:.4}
+.mu-plan .wk{fill:#8b8371}.mu-plan .wk.g{fill:#e0a21b}.mu-plan .wk.u{stroke:#1a1d2a;stroke-width:9;fill:#ffe27a;fill-opacity:1}.mu-plan .ce{fill-opacity:.4}
 .mu-plan [data-w]:hover .wk{fill:#1d3b91}
 .mu-plan .me path{fill:#1d3b91;fill-opacity:.22}.mu-plan .me circle{fill:#1d3b91;stroke:#fff;stroke-width:8}
 .mu-lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:#565d70}
 .mu-lg span::before{content:"";display:inline-block;width:18px;height:8px;margin-right:7px;border-radius:2px;background:#8b8371;vertical-align:middle}
-.mu-lg .b::before{background:#e0a21b}
+.mu-lg .b::before{background:#e0a21b}.mu-lg .u::before{background:#ffe27a;outline:1.5px solid #1a1d2a;outline-offset:-1px}
+/* 「わからない」のチェック。紙はいつも明るい色なので、色もここで決める */
+.mu-sheet{--un:#ffe27a;--unl:#a87b00;--ink:#1a1d2a;--mu:#565d70}
+#mu .mu-sheet button.ck{display:inline-flex;align-items:center;gap:8px;padding:0 14px 0 11px;background:linear-gradient(#ffe27a,#ffe27a) 0/0 100% no-repeat #fff}
+#mu .mu-sheet button.ck[aria-pressed=true]{background-size:100% 100%;border-color:#a87b00;color:#1a1d2a}
+.mu-sheet details .ck{margin:0 0 10px 1em}.mu-un{margin:0 0 18px}#mu .mu-un button{background:#ffe27a;border-color:#a87b00;font-weight:700}.mu-un small{color:#1a1d2a}
+@media(prefers-reduced-motion:no-preference){.mu-sheet .ck{transition:background-size .28s cubic-bezier(.3,.7,.3,1),border-color .15s}}
 .mu-map{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #mu .mu-map button{display:flex;gap:12px;align-items:center;width:100%;padding:6px;text-align:left;font-weight:400}
 .mu-map img{flex:none;width:92px;height:58px;object-fit:cover;border-radius:7px}
