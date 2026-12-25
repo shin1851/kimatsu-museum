@@ -13,3 +13,5 @@ soubise .64 0 2|cressent 1.21 0 2|cythera 1.52 129|gersaint 1.75 163|berger 1.38
 amor 1.25 95|horatii 1.29 330|socrates 1.52 130|marat .78 165|coronation 1.61 621|arcole .7 130|eylau 1.51 521|valpincon .67 146|odalisque 1.79 91|voeu .62 421|bertin .81 116|odslave 1.38 72|paolina 1.79 0 2|homer 1.87 0 2|pantheon .76 0 2|arc 1.5 0 2|madeleine 1.33 0 2|carlin .72 0 2|gallina 1.28 269|capr42 .71 21 1|capr41 .77 20 1|capr43 .68 21 1|carlos4 1.2 280|may3 1.31 268|saturn .55 146|dog .59 131`.split(/[|\n]/).forEach(l=>{const [k,a,h,t]=l.split(" ");WK[k]=[+a,+h,+(t||0)]});
 /* 展示での高さ（m）。大きな絵と小さな絵の差を、ちぢめて見やすくする */
 export const showH=(k,m=2.9)=>{const [,h,t]=WK[k];return t===2?1.25:Math.min(m,Math.max(t?.52:.56,1.3*Math.pow(h/130,.45)))};
+/* 掛けているのが作品そのものではなく、作品を描いた絵のもの。[作者のたずね方, 説明に添える一行] */
+export const SEEN={patel:["この絵に描かれた宮殿の建築家は？","この絵の画家はパテル。《ヴェルサイユ宮殿と庭園の眺め》1668"]};

@@ -1,7 +1,7 @@
 /* 美術館を歩く。部屋を描くのは fx.js、部屋の形は rooms.js。ここは、歩く・見回す・近づく・問題・札・案内図の係。
    「入館する」を押したときだけ読みこむ。問題と記録は、ページ側の window.MUSEUM から受け取る */
 import {View,T} from "./fx.js";
-import {WK} from "./works.js";
+import {WK,SEEN} from "./works.js";
 const G=self.MUSEUM,{W,LEC,esc}=G,{PI,min,max,abs,hypot,sin,cos,tan,atan,atan2,exp,sqrt}=Math;
 const EYE=1.6,clamp=(x,a,b)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t,near=a=>{a%=PI*2;return a>PI?a-PI*2:a<-PI?a+PI*2:a},ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
@@ -170,8 +170,9 @@ const gl={on:0,t:0,p:null},gleam=it=>{const p=pic(it);if(calm.matches||!p)return
 /* ===== 説明と問題 ===== */
 let qz=null;const doneN=()=>W.filter(w=>st.d[w.ti]).length,NAV=`<div class="mu-row mu-nv"><button data-m="prev">前の作品</button><button data-m="next" class="p">次の作品</button></div>`;
 const show=()=>{SH.hidden=false;SH.scrollTop=0;U.classList.add("open")},head=t=>`<div class="mu-h"><span>${t}</span><button data-m="shut" aria-label="閉じて歩く">閉じる</button></div>`;
-const sheet=it=>{qz=null;if(st.quiz&&!st.d[it.work.ti])start(it,G.quiz(it.work));else info(it);show()};
-const info=(it,msg="")=>{const w=it.work,f=G.cards(w);qz=null;SH.innerHTML=head(`第${w.l}回　${esc(LEC[w.l])}`)+msg+`<h2>${esc(w.ti)}${st.d[w.ti]?'<b class="g" role="img" aria-label="正解ずみ">★</b>':""}</h2><p><b>${esc(w.ar||"作者不詳")}</b>　${esc(w.y)}${w.p?`<br>${esc(w.p)}`:""}</p><ul class="mu-k">${w.kw.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>${f.length?`<details><summary>この作品の一問一答（${f.length}問）</summary>${f.map(x=>`<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("")}</details>`:""}<div class="mu-row"><button data-m="try">${st.d[w.ti]?"もう一度問題を解く":"問題に挑戦する"}</button></div>${NAV}`};
+const quiz=it=>{const q=G.quiz(it.work),v=SEEN[it.k];if(v)q[0].q=v[0];return q};
+const sheet=it=>{qz=null;if(st.quiz&&!st.d[it.work.ti])start(it,quiz(it));else info(it);show()};
+const info=(it,msg="")=>{const w=it.work,f=G.cards(w);qz=null;SH.innerHTML=head(`第${w.l}回　${esc(LEC[w.l])}`)+msg+`<h2>${esc(w.ti)}${st.d[w.ti]?'<b class="g" role="img" aria-label="正解ずみ">★</b>':""}</h2><p><b>${esc(w.ar||"作者不詳")}</b>　${esc(w.y)}${w.p?`<br>${esc(w.p)}`:""}</p>${SEEN[it.k]?`<p class="m">${esc(SEEN[it.k][1])}</p>`:""}<ul class="mu-k">${w.kw.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>${f.length?`<details><summary>この作品の一問一答（${f.length}問）</summary>${f.map(x=>`<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("")}</details>`:""}<div class="mu-row"><button data-m="try">${st.d[w.ti]?"もう一度問題を解く":"問題に挑戦する"}</button></div>${NAV}`};
 const start=(it,qs,l)=>{qz={it,qs,i:0,ok:0,a:null,l};ask()};
 const ask=()=>{const z=qz,x=z.qs[z.i],no=z.a!==null,right=no&&x.o[z.a]===x.c[0],end=z.i+1>=z.qs.length;
   SH.innerHTML=head(`${z.it?"題名はまだ伏せてあります":x.l===12?"講義横断":`第${x.l}回　${esc(LEC[x.l])}`}`)+`<p class="mu-c">${z.i+1} / ${z.qs.length}問</p><h3>${esc(x.q)}</h3><div class="mu-o">${x.o.map((o,i)=>`<button data-m="ans" data-n="${i}"${no?" disabled":""}${no?o===x.c[0]?' class="ok"':i===z.a?' class="ng"':"":""}><i>${i+1}</i><span>${esc(o)}</span>${right&&i===z.a?G.STAR:""}</button>`).join("")}</div>${no?`<p class="mu-r ${right?"ok":"ng"}"><b>${right?"正解":"不正解"}</b>${x.e?"　"+esc(x.e):""}</p><div class="mu-row"><button data-m="more" class="p">${end?(z.it?z.ok===z.qs.length?"題名を開く":"説明を見る":"結果を見る"):"次の問題"}</button></div>`:z.it?`<div class="mu-row"><button data-m="tell" class="t">答えずに説明を見る</button></div>`:""}${z.it?NAV:""}`};
@@ -199,7 +200,7 @@ const press=b=>{for(const x of b.parentNode.querySelectorAll("button"))x.setAttr
 
 /* ===== 押したとき ===== */
 const shut=()=>{leave();C.focus({preventScroll:true})};
-const ACT={exit:()=>close(),map:()=>{if(!SH.hidden&&SH.querySelector(".mu-map"))shut();else{noCard();tip(0);map()}},prev:()=>stepTo(-1),next:()=>stepTo(1),shut,mood:flip,door:b=>goDoor(+b.dataset.v),try:()=>{start(foc,G.quiz(foc.work));SH.scrollTop=0},tell:()=>{info(foc);SH.scrollTop=0},ans:b=>answer(+b.dataset.n),more,
+const ACT={exit:()=>close(),map:()=>{if(!SH.hidden&&SH.querySelector(".mu-map"))shut();else{noCard();tip(0);map()}},prev:()=>stepTo(-1),next:()=>stepTo(1),shut,mood:flip,door:b=>goDoor(+b.dataset.v),try:()=>{start(foc,quiz(foc));SH.scrollTop=0},tell:()=>{info(foc);SH.scrollTop=0},ans:b=>answer(+b.dataset.n),more,
   room:b=>{const l=+b.dataset.l;if(foc){still();foc=null}start(null,G.room(l),l);show()},note:b=>{close();G.note(+b.dataset.l)},to:b=>{enterRoom(+b.dataset.n).catch(()=>{});C.focus({preventScroll:true})},retry:()=>{loading(0);open(want)},
   quiz:b=>{st.quiz=+b.dataset.v;save();press(b);labels()},ord:b=>{st.ord=b.dataset.v;save();press(b);around()},q:b=>{st.q=b.dataset.v;save();press(b);pc.lock=pc.was=pc.n=pc.s=0;tune(st.q==="l"?3:0)}};
 U.addEventListener("click",e=>{const g=e.target.closest("[data-w]");if(g){goTo(items[+g.dataset.w]).catch(()=>{});return}const b=e.target.closest("button[data-m]");if(!b)return;e.stopPropagation();ACT[b.dataset.m](b)});
