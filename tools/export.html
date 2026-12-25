@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>光の計算の準備</title><script type="module">
+/* 部屋の形・素材の平均の色・灯り・計算する点を書き出す。?n=部屋番号 */
+import * as T from "/museum/three.module.min.js";import {lab,fsTri} from "/museum/mat.js";import {make,MAT} from "/museum/rooms.js";
+const n=+new URLSearchParams(location.search).get("n");
+try{const t0=performance.now(),r=make(n),g=r.g,it=g.build();let q;do q=it.next();while(!q.done);const by=q.value,t1=performance.now();
+const R=new T.WebGLRenderer();const avg=(m)=>{const [a,b]=lab(R,{...MAT[m],res:256,k:[...(MAT[m].k||[]),0,0,0,0].slice(0,3).concat([100])}),t=new T.WebGLRenderTarget(1,1),s=new T.Mesh(fsTri,new T.RawShaderMaterial({glslVersion:T.GLSL3,vertexShader:"in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:"precision highp float;uniform sampler2D t,m;out vec4 o;void main(){vec4 a=textureLod(t,vec2(.5),12.);float k=textureLod(m,vec2(.5),12.).b;o=vec4(a.rgb*a.rgb*mix(1.,.8,k),1.);}",uniforms:{t:{value:a.texture},m:{value:b.texture}}}));s.frustumCulled=false;R.setRenderTarget(t);R.render(s,new T.Camera);const o=new Uint8Array(4);R.readRenderTargetPixels(t,0,0,1,1,o);R.setRenderTarget(null);a.dispose();b.dispose();return[...o.slice(0,3)].map(v=>v/255)};
+const pic=async k=>{const i=new Image;i.src="/img/"+k+".jpg";try{await i.decode()}catch{return[.2,.17,.13]}const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");x.drawImage(i,0,0,8,8);const d=x.getImageData(0,0,8,8).data,o=[0,0,0];for(let j=0;j<256;j+=4)for(let e=0;e<3;e++)o[e]+=Math.pow(d[j+e]/255,2.2)/64;return o};
+const mats=[],mi={},ms=Object.values(by).filter(b=>!b.m.startsWith("pane"));for(const b of ms){const k=b.m==="pic"?b.g:b.m;if(!(k in mi)){mi[k]=mats.length;mats.push({n:k,a:b.m==="pic"?await pic(k.slice(2)):avg(b.m)})}b.id=mi[k]}
+let V=0,F=0;for(const b of ms){V+=b.V;F+=b.ix.length/3}const vp=new Float32Array(V*3),fi=new Uint32Array(F*3),fm=new Uint32Array(F);let v=0,f=0;for(const b of ms){vp.set(b.pos,v*3);for(let i=0;i<b.ix.length;i++)fi[f*3+i]=b.ix[i]+v;fm.fill(b.id,f,f+b.ix.length/3);v+=b.V;f+=b.ix.length/3}
+const tx=[];g.texels((i,P,N,t,s)=>tx.push(i,...P,...N,...t,s));const tf=new Float32Array(tx);
+const head={n,W:g.W,H:g.H,nt:tf.length/11,nv:V,nf:F,mats,charts:g.P.filter(p=>!p.no&&!p.sh).map(p=>[p.x,p.y,p.w,p.h]),tags:g.P.filter(p=>p.tag).map(p=>[p.tag,p.x,p.y,p.w,p.h]),wins:r.wins,lamps:r.lamps,spots:r.spots,sun:r.sun||null,sky:r.sky||null,room:[r.W,r.L,r.H],night:r.night||null};
+const bl=new Blob([tf,vp,fi,fm]);await fetch("/save?r"+n+".bin",{method:"POST",body:bl});await fetch("/save?r"+n+".json",{method:"POST",body:JSON.stringify(head)});
+window.ok=JSON.stringify({n,組立ms:Math.round(t1-t0),全体ms:Math.round(performance.now()-t0),面:F,点:V,光の点:head.nt,画像:[g.W,g.H],素材:Object.keys(by).length,格子:g.P.length,作品:r.works.length,窓:r.wins.length,灯:r.lamps.length,炎:r.flames.length})}catch(e){window.ok="ERR "+e.stack}
+</script>

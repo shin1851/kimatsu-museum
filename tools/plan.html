@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>見取り図のデータ</title><script type="module">
+/* 11室のつながり・扉・家具・作品の位置を museum/plan.json 用に書き出す。部屋の形を変えたら、光の計算と一緒にやり直す */
+import {make} from "/museum/rooms.js";import {DD} from "/museum/kit.js";
+try{const f=x=>+x.toFixed(3),O=[];let x=0,z=0,pv=null;
+for(let n=1;n<=11;n++){const r=make(n),en=r.doors.find(d=>d.to===-1),ex=r.doors.find(d=>d.to===1);
+  if(pv){z=pv.z-pv.L-2*DD;x=pv.x+(pv.ex-pv.W/2)-(r.W/2-en.s)}
+  // まわる順：左の壁 → 奥の壁 → 右の壁を戻る → 入口側の壁 → 天井
+  const o={L:0,E:1,R:2,S:3,C:4},key=w=>[o[w.side],w.side==="L"?-w.C[2]:w.side==="E"?w.C[0]:w.side==="R"?w.C[2]:w.side==="S"?-w.C[0]:-w.C[2]],W=r.works.map((w,i)=>({w,i,k:key(w)})).sort((a,b)=>a.k[0]-b.k[0]||(Math.abs(a.k[1]-b.k[1])<.05?a.i-b.i:a.k[1]-b.k[1]));
+  O.push({n,W:r.W,L:r.L,H:r.H,rad:r.rad||0,x:f(x),z:f(z),doors:r.doors.map(d=>[d.k,f(d.s),d.to]),wins:r.wins.map(w=>w.o.map(f).concat(w.u.map(f))),block:r.block.map(b=>b.map(f)),lamps:r.lamps.map(l=>[...l.p.map(f),l.r]),works:W.map(({w})=>[w.k,w.side,...w.C.map(f),f(w.w),f(w.h),f(w.fw)])});pv={x,z,L:r.L,W:r.W,ex:ex.s}}
+await fetch("/save?plan.json",{method:"POST",body:JSON.stringify(O)});window.ok=JSON.stringify({点:O.reduce((s,r)=>s+r.works.length,0),位置:O.map(r=>[r.x,r.z])})}catch(e){window.ok="ERR "+e.stack}
+</script>

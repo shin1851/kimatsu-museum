@@ -1,0 +1,4 @@
+.DS_Store
+__pycache__/
+# 光の計算の途中のデータ（tools/export.html と tools/bake.py が作り直す）
+tools/bake/
