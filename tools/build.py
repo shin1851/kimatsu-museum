@@ -20,11 +20,15 @@ rep('const two=S.mode==="order"?','const two=S.mode==="museum"?[musN()+" / "+W.l
 rep('const VIEWS={flash,mcq,','''/* ===== 美術館（3Dの展示室。museum/ の部品は「入館する」を押したときに読みこむ） ===== */
 const musN=()=>{const d=ld("bk-mus",{}).d||{};return W.filter(w=>d[w.ti]).length};
 let gl2=null,MU=null,muT=0;
+const fcont=()=>{ // 一問一答が途中なら、最初の画面から続きへ行けるようにする
+  const v=ld("bk-ses",null);if(!v||!v.s||v.d||!(Object.keys(v.s).length||v.p&&v.p[0]>1))return "";
+  return `<button class="btn" data-mode="flash" id="fcont">一問一答のつづきから${Array.isArray(v.p)?`（${+v.p[0]} / ${+v.p[1]}）`:""}</button>`;
+};
 const museum=()=>{
   if(gl2===null)try{const g=document.createElement("canvas").getContext("webgl2");gl2=!!g;const x=g&&g.getExtension("WEBGL_lose_context");if(x)x.loseContext()}catch(e){gl2=false}
   const a=ld("bk-mus",{}),d=a.d||{},n=musN(),go=gl2?"":" disabled";
   $("#panel").innerHTML=`<div class="card mus"><div class="mhero"><img src="museum/p/hero.webp" width="1600" height="1000" alt="ヴェネツィア派の展示室。赤い壁布の広間に、絵が並んでいる"><div><h2>美術館</h2><p>講義で扱った${W.length}点を、時代ごとの11の展示室に掛けています。作品の前に立つと、題名を伏せた問題が出ます。</p>
-  ${gl2?"":'<p><b>この端末のブラウザーでは、3Dの展示室を表示できません。作品は「作品一覧」と、ほかの形式の問題で学べます。</b></p>'}<div class="acts"><button class="btn pri" data-mu="1"${go}>入館する</button>${a.room>1&&a.room<12&&gl2?`<button class="btn" data-mu="${a.room}">つづきから：第${a.room}回 ${esc(LEC[a.room])}</button>`:""}</div><p id="muerr" role="alert" hidden></p></div></div>
+  ${gl2?"":'<p><b>この端末のブラウザーでは、3Dの展示室を表示できません。作品は「作品一覧」と、ほかの形式の問題で学べます。</b></p>'}<div class="acts"><button class="btn pri" data-mu="1"${go}>入館する</button>${a.room>1&&a.room<12&&gl2?`<button class="btn" data-mu="${a.room}">つづきから：第${a.room}回 ${esc(LEC[a.room])}</button>`:""}${fcont()}</div><p id="muerr" role="alert" hidden></p></div></div>
   <div class="mbody"><div class="prog"><div class="bar"><i style="width:${n/W.length*100}%"></i></div><span>題名を開いた作品 ${n} / ${W.length}</span></div>
   <ol class="mrooms">${LEC.slice(1,12).map((t,i)=>{const w=W.filter(x=>x.l===i+1);return `<li><button data-mu="${i+1}"${go}><img src="museum/p/${i+1}.webp" alt="" loading="lazy" width="640" height="400"><span><b>${esc(t)}</b><small>第${i+1}回</small><small>★ ${w.filter(x=>d[x.ti]).length} / ${w.length}</small></span></button></li>`}).join("")}</ol></div></div>`;
 };

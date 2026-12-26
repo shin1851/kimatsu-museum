@@ -57,7 +57,7 @@ Colours of glass, light shafts (`r.fog`), exposure (`r.expo`) and anything in `f
 
 `bk-mus` holds `d` (works whose title is open), `last` work, `room`, and the settings: `quiz` (questions or explanations), `ord` (`l` hanging order, `f` 頻出度順, `u` only the works checked わからない), `mood` (`d` day, `n` night), `q` (quality: `a` auto, `h` high, `l` light) and `lv` (the step auto quality settled on). Museum answers also count in the drill's own records: `bk-mst` and `bk-mng`.
 
-`bk-chk` holds the わからない checks, one set per format: `f` flashcards, `m` multiple choice (keys such as `a:title` for the artist and `k:title` for the matching words), `o` ordering, `c` fill-in, `q` essays. The museum's two questions per work use the same `m` keys, so a check made in front of a painting also shows up in 四択. `bk-rng` remembers which formats draw from the checked questions. `bk-ses` holds where 一問一答 was left (card, ratings, order), so it resumes after the page is closed. `bk-prv` holds up to three earlier sessions to go back to.
+`bk-chk` holds the わからない checks, one set per format: `f` flashcards, `m` multiple choice (keys such as `a:title` for the artist and `k:title` for the matching words), `o` ordering, `c` fill-in, `q` essays. The museum's two questions per work use the same `m` keys, so a check made in front of a painting also shows up in 四択. `bk-rng` remembers which formats draw from the checked questions. `bk-ses` holds where 一問一答 was left (card, ratings, order), so it resumes after the page is closed. `bk-prv` holds up to three earlier sessions to go back to. While one is unfinished, the entrance shows a button that goes straight to it.
 
 ## Things worth knowing
 
