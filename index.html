@@ -287,7 +287,7 @@ td:first-child:has(.nm){min-width:6.4em}
 
 /* 出題の順番 */
 .oms{align-items:center;margin:14px 0 4px}.oms .mu{margin-right:2px}.oms.fl{margin:0 0 14px;gap:6px}.oms.fl .chip{padding:0 12px;font-size:14px}.fst{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap}.fst i{font-style:normal;opacity:.28}
-.opt .fst{display:block;margin-top:2px}.omn{font-size:13px;color:var(--mu);margin:6px 0 10px}
+.opt .fst{display:block;margin-top:2px}.bks{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:0 0 10px}.bks details{margin:0}.bks details .bks{margin:8px 0 0}.omn{font-size:13px;color:var(--mu);margin:6px 0 10px}
 .omr{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 4px}.omr.fl{margin:0 0 14px}.omr .oms{margin:0}
 /* 「わからない」のチェック。押すと、蛍光ペンを引いたように色がつく */
 :root{--un:light-dark(#ffe27a,#6b5310);--unl:light-dark(#a87b00,#d9b24a)}
@@ -997,7 +997,7 @@ const kdel=(t,a)=>{chk=knorm(ld("bk-chk",chk));a.forEach(i=>delete chk[t][i]);sv
 const rgHTML=(m,q)=>{if(m!=="flash")kend(m);const n=kn(m),on=m==="flash"?!!S.ck:kon(m);return `<div class="chips oms${q?" fl":""}" role="group" aria-label="出題する問題"><span class="mu">出題</span><button class="chip" data-rg="${m}:" aria-pressed="${!on}">すべて</button><button class="chip" data-rg="${m}:c" aria-pressed="${on}" aria-disabled="${!n&&!on}">わからない問題から<b class="kn" data-kn="${m}">${n}</b></button></div>`};
 const kzb=m=>(m==="flash"?S.ck&&kn(m):kon(m))?`<button class="btn sm" data-kz="${m}">「わからない」のチェックを全部外す</button>`:"";
 const klist=a=>`<details class="kl"><summary>チェックしたものを見る</summary><ol class="list">${a.map(([k,t,s])=>`<li><b>${esc(t)}</b><br>${esc(s)}<br>${ckb(k," sm",t)}</li>`).join("")}</ol></details>`;
-let S={mode:"museum",weak:false,order:null,view:"card",fi:0,show:false,anim:false,sess:{},sub:null,mq:null,mn:"10",mt:"all",wq:"",open:{},ot:"works",on:"5",ok:"all",oq:null,cz:null,eg:"k",ei:-1,nt:"all",nq:"",ck:null};
+let S={mode:"museum",weak:false,order:null,view:"card",fi:0,show:false,anim:false,sess:{},sub:null,mq:null,mn:"10",mt:"all",wq:"",open:{},ot:"works",on:"5",ok:"all",oq:null,cz:null,eg:"k",ei:-1,nt:"all",nq:"",ck:null,at:""};
 document.addEventListener("touchstart",()=>{},{passive:true}); // iPhone で押している間の :active を効かせる
 let marks=ld("bk-marks",{}),mst=ld("bk-mst",{c:0,n:0}),drafts=ld("bk-drafts",{});
 let mng=ld("bk-mng",{}); // 四択で間違えた問題
@@ -1005,20 +1005,33 @@ if(oms.flash==="s")S.order=shuf(F.map(x=>x.id));
 S.ck=kses();
 let armed=false;
 /* 一問一答の続き。カードを動かすたびに残し、開き直したら同じカードの問題の面から始める。何も進んでいなければ残さない */
-/* c＝いまのカード、s＝この回の評価、o＝シャッフルの並び、b＝復習中の組、k＝わからない問題の組、w＝覚えたカードを隠す */
+/* c＝いまのカード、s＝この回の評価、o＝シャッフルの並び、b＝復習中の組、k＝わからない問題の組、w＝覚えたカードを隠す、a＝評価の続きのカード、m＝順番、p＝何枚目か、d＝全部評価したか */
 const fgo=()=>S.fi>0||!!S.sub||S.weak||Object.keys(S.sess).length>0;
 const fsave=()=>{
-  if(!fgo()){try{localStorage.removeItem("bk-ses")}catch(e){}return}
-  const x=flist()[S.fi];sv("bk-ses",{c:x?x.id:"",s:S.sess,o:S.order,b:S.sub,k:S.ck,w:S.weak});
+  if(!fgo()){now=null;try{localStorage.removeItem("bk-ses")}catch(e){}return}
+  const l=flist(),x=l[S.fi];now={c:x?x.id:"",s:S.sess,o:S.order,b:S.sub,k:S.ck,w:S.weak,a:S.at,m:oms.flash,p:[S.fi+1,l.length],d:l.every(v=>S.sess[v.id])};sv("bk-ses",now);
+};
+/* やり直しや切りかえで離れた回。新しい順に3つまで残し、していた場所へ戻れるようにする */
+let now=null,past=(a=>Array.isArray(a)?a.filter(v=>v&&v.c&&v.s&&Array.isArray(v.p)):[])(ld("bk-prv",[]));
+const fpast=()=>{if(now&&!now.d&&(now.p[0]>1||Object.keys(now.s).length)){past=[now,...past].slice(0,3);sv("bk-prv",past)}now=null};
+const pname=v=>`${v.b?"「もう一度」の復習":v.k?"わからない問題":v.m==="s"?"シャッフル":v.m==="f"?"頻出度順":"講義の順"}・カード ${+v.p[0]} / ${+v.p[1]}`;
+const pbtn=(v,i,t)=>`<button class="btn sm" type="button" data-fp="${i}">${t}${pname(v)}</button>`;
+const backs=a=>{ // していた場所に戻るボタン
+  const i=S.at?a.findIndex(x=>x.id===S.at):-1,h=(i>=0&&i!==S.fi&&!S.sess[S.at]?`<button class="btn sm" type="button" id="fat">していた場所に戻る（カード ${i+1}）</button>`:"")+(past.length===1?pbtn(past[0],0,"前の回に戻る："):past.length?`<details class="kl"><summary>前の回に戻る（${past.length}）</summary><div class="bks">${past.map((v,i)=>pbtn(v,i,"")).join("")}</div></details>`:"");
+  return h?`<div class="bks">${h}</div>`:"";
 };
 let cont=false; // 「前回の続き」の一言を出すか。次のカードへ進んだら消す
-const fback=()=>{
-  const v=ld("bk-ses",null);if(!v||typeof v!=="object")return;
+const fback=(v=ld("bk-ses",null))=>{
+  if(!v||typeof v!=="object")return;
   const ids=F.map(x=>x.id),has=new Set(ids),list=a=>{const b=Array.isArray(a)?a.filter(i=>has.has(i)):[];return b.length?b:null}; // 直して無くなったカードは除く
   S.sess=Object.fromEntries(Object.entries(v.s||{}).filter(([i,n])=>has.has(i)&&(n===1||n===2)));
-  S.sub=list(v.b);S.ck=list(v.k);S.weak=!!v.w;
+  S.sub=list(v.b);S.ck=list(v.k);S.weak=!!v.w;S.at=has.has(v.a)?v.a:"";
   const o=list(v.o);if(oms.flash==="s"&&o){const u=new Set(o);S.order=o.concat(ids.filter(i=>!u.has(i)))}
   S.fi=Math.max(0,flist().findIndex(x=>x.id===v.c));cont=S.fi>0||Object.keys(S.sess).length>0;
+};
+const fto=i=>{ // 前の回へ戻る。今の回も、進んでいれば「前の回」に残す
+  const v=past[i];past=past.filter(x=>x!==v);sv("bk-prv",past);fpast();
+  oms.flash=v.m||"";sv("bk-om",oms);kset("flash",v.k?"c":"");S.show=false;S.view="card";fback(v);cont=false;say("前の回に戻りました");
 };
 
 const stats=()=>{
@@ -1051,17 +1064,17 @@ const flash=()=>{
     const ok=rated.filter(v=>v===1).length,ng=rated.length-ok,done=kdone();
     $("#panel").innerHTML=`<div class="card">${S.ck?top:""}<p class="q">${S.ck&&!S.sub?"わからない問題を、ひと通り見直しました":"このセッションは完了です"}</p><p class="lead">${rated.length}枚を見直しました。</p>
     <div class="tally"><div><span>覚えた</span><b>${ok}</b></div><div><span>もう一度</span><b>${ng}</b></div></div>
-    <div class="acts"><button class="btn pri" id="redoweak"${ng?"":" disabled"}>「もう一度」の ${ng} 枚を復習</button><button class="btn" id="restart">最初からやり直す</button>${done.length?`<button class="btn" id="kclr">「覚えた」の ${done.length} 枚のチェックを外す</button>`:""}${S.ck?'<button class="btn" id="kall">ほかのカードも続けて出す</button>':""}</div>${prog}</div>`+tools;
+    <div class="acts"><button class="btn pri" id="redoweak"${ng?"":" disabled"}>「もう一度」の ${ng} 枚を復習</button><button class="btn" id="restart">最初からやり直す</button>${done.length?`<button class="btn" id="kclr">「覚えた」の ${done.length} 枚のチェックを外す</button>`:""}${S.ck?'<button class="btn" id="kall">ほかのカードも続けて出す</button>':""}</div>${backs(a)}${prog}</div>`+tools;
     return;
   }
-  if(!a.length){$("#panel").innerHTML=`<div class="card">${top}<p class="q">出題するカードがありません</p><p class="lead">「覚えたカードを隠す」を外すと、覚えたカードも出てきます。</p>${prog}</div>`+tools;return}
+  if(!a.length){$("#panel").innerHTML=`<div class="card">${top}<p class="q">出題するカードがありません</p><p class="lead">「覚えたカードを隠す」を外すと、覚えたカードも出てきます。</p>${backs(a)}${prog}</div>`+tools;return}
   if(S.view==="list"){
     $("#panel").innerHTML=`<div class="card">${top}<p class="lead">${a.length}問。問題を押すと答えが開きます。</p>${prog}<ol class="list">${a.map(x=>`<li><details><summary><span class="meta"><span class="tg">${tag(x.l)}</span>${badges(x)}${fstar("flash",x.fq)}${st(x)}${ckt("f:"+x.id)}</span>${esc(x.q)}${thumbs(x)}</summary><p>${esc(x.a)}</p>${figs(x.pk)}<div class="ckr">${ckb("f:"+x.id," sm",x.q)}</div></details></li>`).join("")}</ol></div>`+tools;
     return;
   }
   if(S.fi>=a.length)S.fi=0;
   const x=a[S.fi],done=a.filter(v=>S.sess[v.id]).length,pct=Math.round(done/a.length*100),dis=S.show?"":" disabled";
-  $("#panel").innerHTML=`<div class="card">${top}${cont?`<p class="omn">前回の続きから始めています（評価済み ${done} / ${a.length} 枚）。</p>`:""}<div class="meta"><span class="tg">${tag(x.l)}</span>${badges(x)}${fstar("flash",x.fq)}${st(x)}${ckt("f:"+x.id)}${rest(x).length&&!S.show?'<span class="hasimg">答えに画像あり</span>':""}<span class="pos">${done} / ${a.length} 枚を評価済み</span></div>
+  $("#panel").innerHTML=`<div class="card">${top}${cont?`<p class="omn">前回の続きから始めています（評価済み ${done} / ${a.length} 枚）。</p>`:""}${backs(a)}<div class="meta"><span class="tg">${tag(x.l)}</span>${badges(x)}${fstar("flash",x.fq)}${st(x)}${ckt("f:"+x.id)}${rest(x).length&&!S.show?'<span class="hasimg">答えに画像あり</span>':""}<span class="pos">${done} / ${a.length} 枚を評価済み</span></div>
   <div class="sbar"><div class="row"><span>カード ${S.fi+1} / ${a.length}</span><span>${pct}%</span></div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="このセッションの進み具合"><i style="width:${pct}%"></i></div></div>
   <div class="face${S.anim?" flip":""}" role="group" aria-label="カード ${S.fi+1} / ${a.length}">
   <p class="q">${esc(x.q)}</p>
@@ -1498,21 +1511,21 @@ window.MUSEUM={W,LEC,NT,esc,ld,sv,STAR,back:()=>render(),note:l=>nopen("l"+l),
   room:l=>{const a=shuf(M.filter(x=>x.l===l)),w=shuf(W.filter(x=>x.l===l)).filter(x=>clue(x)).map(genR);return shuf(a.slice(0,l>11?8:5).concat(w.slice(0,l>11?0:Math.max(3,8-a.length)))).slice(0,8).map(mk)}};
 
 const VIEWS={museum,flash,mcq,order,cloze,essay,note,works};
-const UP=new Set("go mnext quit redo again2 setup fzero ogo ochk onext oredo oquit cchk cnx cfix cre clist cgo eprev enext kall".split(" ")); // 押したあと、問題の頭まで戻るボタン
+const UP=new Set("go mnext quit redo again2 setup fzero fat ogo ochk onext oredo oquit cchk cnx cfix cre clist cgo eprev enext kall".split(" ")); // 押したあと、問題の頭まで戻るボタン
 const render=()=>{armed=false;stats();tabs();VIEWS[S.mode]();S.anim=false;if(S.mode==="flash")fsave()};
 const say=t=>{const l=$("#live");l.textContent="";setTimeout(()=>l.textContent=t,30)};
 
 const mark=v=>{
   const x=flist()[S.fi];if(!x)return;
-  marks[x.id]=v;sv("bk-marks",marks);S.sess[x.id]=v;S.show=cont=false;
+  marks[x.id]=v;sv("bk-marks",marks);S.sess[x.id]=v;S.at="";S.show=cont=false;
   if(v===1)glint($("#known"));
   say(v===1?"覚えたに記録しました":"もう一度に記録しました");
   const a=flist(),n=a.length;if(!n){S.fi=0;return}
   const at=a.indexOf(x),from=at<0?S.fi:at+1;
-  for(let k=0;k<n;k++){const i=(from+k)%n;if(!S.sess[a[i].id]){S.fi=i;return}}
+  for(let k=0;k<n;k++){const i=(from+k)%n;if(!S.sess[a[i].id]){S.fi=i;S.at=a[i].id;return}}
   S.fi=0;
 };
-const newSess=()=>{S.sess={};S.sub=null;S.fi=0;S.show=cont=false;S.ck=kses()};
+const newSess=(k=1)=>{if(k)fpast();else{now=null;past=[];sv("bk-prv",past)}S.at="";S.sess={};S.sub=null;S.fi=0;S.show=cont=false;S.ck=kses()};
 const fzero=()=>{if(oms.flash==="s")S.order=shuf(F.map(x=>x.id));newSess();say("最初から出題します")}; // シャッフルなら、並びも新しくする
 const step=d=>{const n=flist().length;if(!n)return;S.fi=(S.fi+d+n)%n;S.show=cont=false};
 
@@ -1535,6 +1548,7 @@ document.addEventListener("click",e=>{
   }
   if(d.kz){if(!armed){armed=true;b.textContent="もう一度押すと外れます";return}kdel(KT[d.kz],KL[d.kz]());if(d.kz==="flash")newSess();if(d.kz==="essay")S.ei=-1;render();return}
   if(d.om){const [k,v]=d.om.split(":");oms[k]=v;sv("bk-om",oms);if(k==="flash"){S.order=v==="s"?shuf(F.map(x=>x.id)):null;newSess()}if(k==="essay")S.ei=-1;render();const n=document.querySelector(`[data-om="${d.om}"]`);if(n)n.focus({preventScroll:true});say(b.textContent+"にしました");return}
+  if(d.fp){fto(+d.fp);render();up();return}
   if(d.fz){delete fsn[d.fz];sv("bk-fsn",fsn);render();say("いちばん上から出題します");return}
   if(d.eg){S.eg=d.eg;render();return}
   if(d.ai){grade(d.ai);return}
@@ -1555,10 +1569,11 @@ document.addEventListener("click",e=>{
     mclr:()=>kdel("m",mdone()),
     known:()=>mark(1),
     again:()=>mark(2),
+    fat:()=>{S.fi=Math.max(0,flist().findIndex(x=>x.id===S.at));S.show=cont=false},
     next:()=>step(1),
     prev:()=>step(-1),
     view:()=>{S.view=S.view==="card"?"list":"card"},
-    reset:()=>{if(!armed){armed=true;b.textContent="もう一度押すと消去";return "stay"}F.forEach(x=>delete marks[x.id]);sv("bk-marks",marks);newSess()},
+    reset:()=>{if(!armed){armed=true;b.textContent="もう一度押すと消去";return "stay"}F.forEach(x=>delete marks[x.id]);sv("bk-marks",marks);newSess(0)},
     mzero:()=>{if(!armed){armed=true;b.textContent="もう一度押すとリセット";return "stay"}mst={c:0,n:0};sv("bk-mst",mst);say("正答率をリセットしました")},
     go:()=>fresh(),
     mnext:()=>{m.i++},
